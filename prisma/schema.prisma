@@ -1,0 +1,122 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+model User {
+  id        String    @id @default(cuid())
+  email     String    @unique
+  emailVerified DateTime?
+  name      String?
+  image     String?
+  role      Role      @default(MEMBER)
+  createdAt DateTime  @default(now())
+  accounts  Account[]
+  sessions  Session[]
+}
+
+enum Role {
+  ADMIN
+  MEMBER
+}
+
+model Event {
+  id          String      @id @default(cuid())
+  title       String
+  description String
+  type        EventType
+  imageUrl    String?
+  date        DateTime
+  registerUrl String?
+  status      EventStatus @default(UPCOMING)
+  createdAt   DateTime    @default(now())
+}
+
+enum EventType {
+  WORKSHOP
+  HACKATHON
+  TALK
+  COMPETITION
+  OTHER
+}
+
+enum EventStatus {
+  UPCOMING
+  ONGOING
+  PAST
+}
+
+model TeamMember {
+  id       String  @id @default(cuid())
+  name     String
+  role     String
+  imageUrl String?
+  order    Int     @default(0)
+  isActive Boolean @default(true)
+}
+
+model BlogPost {
+  id          String   @id @default(cuid())
+  title       String
+  slug        String   @unique
+  excerpt     String
+  content     String
+  imageUrl    String?
+  publishedAt DateTime @default(now())
+  published   Boolean  @default(false)
+}
+
+model Announcement {
+  id        String   @id @default(cuid())
+  tag       String
+  title     String
+  link      String?
+  createdAt DateTime @default(now())
+}
+
+model GalleryImage {
+  id        String   @id @default(cuid())
+  url       String
+  caption   String?
+  createdAt DateTime @default(now())
+}
+
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String? @db.Text
+  access_token      String? @db.Text
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String? @db.Text
+  session_state     String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model VerificationToken {
+  identifier String
+  token      String   @unique
+  expires    DateTime
+
+  @@unique([identifier, token])
+}
